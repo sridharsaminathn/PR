@@ -353,8 +353,7 @@ pre{
     tr.innerHTML =
       '<td><div class="cell-stack">' +
       '<div class="shot"><span>No image yet</span></div>' +
-      '<input type="text" class="url" placeholder="Image URL">' +
-      '<input type="file" class="file" accept="image/*,video/*">' +
+      '<input type="text" class="url" placeholder="Image URL (paste or type)">' +
       '</div></td>' +
       '<td><input type="text" class="cred" placeholder="' + (isFigma ? 'Note' : 'e.g. qa.user01 / Store Manager') + '"></td>' +
       '<td><button class="danger del" type="button" aria-label="Remove row">Remove</button></td>';
@@ -370,12 +369,13 @@ pre{
     var el = document.createElement(isVideo ? 'video' : 'img');
     el.src = src;
     el.style.height = '300px';
-    el.style.maxWidth = '100%';
+    el.style.width = '100%';
+    el.style.objectFit = 'contain';
     if(isVideo) el.controls = true;
     box.innerHTML = '<span>Loading preview...</span>';
     el.referrerPolicy = 'no-referrer';
     el.onload = el.onloadeddata = function(){ if(tok !== tr._tok) return; box.innerHTML = ''; box.appendChild(el); };
-    el.onerror = function(){ if(tok !== tr._tok) return; box.innerHTML = '<span>Could not load this URL. It may need a login, block outside sites, or be blocked by this page.</span>'; };
+    el.onerror = function(){ if(tok !== tr._tok) return; box.innerHTML = '<span>Could not load image.</span>'; };
   }
 
   function setupRowListeners(el, isFigma){
@@ -384,13 +384,6 @@ pre{
       if(e.target.classList.contains('url')){
         var u = e.target.value.trim();
         setPreview(tr, u, !isFigma && /\.(mp4|mov|webm)(\?|$)/i.test(u));
-      }
-      update();
-    });
-    el.addEventListener('change', function(e){
-      if(e.target.classList.contains('file') && e.target.files[0]){
-        var f = e.target.files[0];
-        setPreview(e.target.closest('tr'), URL.createObjectURL(f), !isFigma && f.type.indexOf('video') === 0);
       }
       update();
     });
