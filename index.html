@@ -298,8 +298,21 @@ pre{
     </section>
 
     <section>
-      <h2>5. Screenshots / Recordings</h2>
-      <div class="hint">Each screenshot is shown at a height of 300px. Add an image URL for the markdown output, choose a local file, or paste an image (Ctrl+V) in a row, to preview it here (for ADO you can also paste images directly into the description afterwards).</div>
+      <h2>5. Figma Design Reference</h2>
+      <div class="hint">Figma Link: <input type="text" id="figmaLink" placeholder="https://www.figma.com/file/..." style="width:100%;margin-top:4px"></div>
+      <div class="hint" style="margin-top:10px">Upload design screenshots here.</div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th style="width:55%">Design Screenshot</th><th>Notes</th><th style="width:90px"></th></tr></thead>
+          <tbody id="figmaRows"></tbody>
+        </table>
+      </div>
+      <div class="row"><button id="addFigmaRow">+ Add design row</button></div>
+    </section>
+
+    <section>
+      <h2>6. Screenshots / Recordings</h2>
+      <div class="hint">Each screenshot is shown at a height of 300px. Add an image URL for the markdown output, choose a local file, or paste an image (Ctrl+V) in a row, to preview it here.</div>
       <div class="table-wrap">
         <table>
           <thead><tr><th style="width:55%">Screenshot / Recording</th><th>Credentials Used</th><th style="width:90px"></th></tr></thead>
@@ -311,7 +324,7 @@ pre{
     </section>
 
     <section>
-      <h2>6. Additional Notes</h2>
+      <h2>7. Additional Notes</h2>
       <textarea id="notes" placeholder="Testing steps, dependencies, follow-ups..."></textarea>
     </section>
 
@@ -332,19 +345,20 @@ pre{
 (function(){
   var $ = function(id){return document.getElementById(id);};
   var rowsEl = $('rows');
+  var figmaRowsEl = $('figmaRows');
   function isBreaking(){ return $('brYes').checked; }
 
-  function addRow(){
+  function addRow(container, isFigma){
     var tr = document.createElement('tr');
     tr.innerHTML =
       '<td><div class="cell-stack">' +
       '<div class="shot"><span>No image yet</span></div>' +
-      '<input type="text" class="url" placeholder="Image or recording URL (used in markdown)">' +
+      '<input type="text" class="url" placeholder="Image URL">' +
       '<input type="file" class="file" accept="image/*,video/*">' +
       '</div></td>' +
-      '<td><input type="text" class="cred" placeholder="e.g. qa.user01 / Store Manager"></td>' +
+      '<td><input type="text" class="cred" placeholder="' + (isFigma ? 'Note' : 'e.g. qa.user01 / Store Manager') + '"></td>' +
       '<td><button class="danger del" type="button" aria-label="Remove row">Remove</button></td>';
-    rowsEl.appendChild(tr);
+    container.appendChild(tr);
     update();
   }
 
@@ -364,27 +378,32 @@ pre{
     el.onerror = function(){ if(tok !== tr._tok) return; box.innerHTML = '<span>Could not load this URL. It may need a login, block outside sites, or be blocked by this page.</span>'; };
   }
 
-  rowsEl.addEventListener('input', function(e){
-    var tr = e.target.closest('tr');
-    if(e.target.classList.contains('url')){
-      var u = e.target.value.trim();
-      setPreview(tr, u, /\.(mp4|mov|webm)(\?|$)/i.test(u));
-    }
-    update();
-  });
-  rowsEl.addEventListener('change', function(e){
-    if(e.target.classList.contains('file') && e.target.files[0]){
-      var f = e.target.files[0];
-      setPreview(e.target.closest('tr'), URL.createObjectURL(f), f.type.indexOf('video') === 0);
-    }
-    update();
-  });
-  rowsEl.addEventListener('click', function(e){
-    if(e.target.classList.contains('del')){
-      e.target.closest('tr').remove();
+  function setupRowListeners(el, isFigma){
+    el.addEventListener('input', function(e){
+      var tr = e.target.closest('tr');
+      if(e.target.classList.contains('url')){
+        var u = e.target.value.trim();
+        setPreview(tr, u, !isFigma && /\.(mp4|mov|webm)(\?|$)/i.test(u));
+      }
       update();
-    }
-  });
+    });
+    el.addEventListener('change', function(e){
+      if(e.target.classList.contains('file') && e.target.files[0]){
+        var f = e.target.files[0];
+        setPreview(e.target.closest('tr'), URL.createObjectURL(f), !isFigma && f.type.indexOf('video') === 0);
+      }
+      update();
+    });
+    el.addEventListener('click', function(e){
+      if(e.target.classList.contains('del')){
+        e.target.closest('tr').remove();
+        update();
+      }
+    });
+  }
+
+  setupRowListeners(rowsEl, false);
+  setupRowListeners(figmaRowsEl, true);
 
   function cell(s){ return (s || '').replace(/\|/g,'\\|').replace(/\r?\n/g,' ').trim(); }
 
@@ -415,7 +434,24 @@ pre{
     var stepLines = $('steps').value.split('\n').map(function(l){return l.trim();}).filter(function(l){return l && !/^\d+\.\s*$/.test(l);});
     md.push(stepLines.length ? stepLines.join('\n') : '_None_');
     md.push('');
-    md.push('## 5. Screenshots / Recordings');
+    md.push('## 5. Figma Link');
+    md.push($('figmaLink').value.trim() || '_None_');
+    md.push('');
+    md.push('## 5. Figma Design Reference');
+    md.push('**Figma Link:** ' + ($('figmaLink').value.trim() || '_None_'));
+    md.push('');
+    md.push('| Design Screenshot | Notes |');
+    md.push('|---|---|');
+    var ftrs = figmaRowsEl.querySelectorAll('tr');
+    if(!ftrs.length){ md.push('| _None_ | _None_ |'); }
+    ftrs.forEach(function(tr, i){
+      var url = tr.querySelector('.url').value.trim();
+      var cred = cell(tr.querySelector('.cred').value) || '-';
+      var media = !url ? '_Paste image here_' : '![Design ' + (i+1) + '](' + url.replace(/ /g,'%20') + ' =x300)';
+      md.push('| ' + media + ' | ' + cred + ' |');
+    });
+    md.push('');
+    md.push('## 6. Screenshots / Recordings');
     md.push('| Screenshot / Recording | Credentials Used |');
     md.push('|---|---|');
     var trs = rowsEl.querySelectorAll('tr');
@@ -430,7 +466,7 @@ pre{
       md.push('| ' + media + ' | ' + cred + ' |');
     });
     md.push('');
-    md.push('## 6. Additional Notes');
+    md.push('## 7. Additional Notes');
     md.push($('notes').value.trim() || '_None_');
     return md.join('\n');
   }
@@ -516,7 +552,8 @@ pre{
     }
   });
 
-  $('addRow').onclick = addRow;
+  $('addRow').onclick = function(){ addRow(rowsEl, false); };
+  $('addFigmaRow').onclick = function(){ addRow(figmaRowsEl, true); };
   $('copy').onclick = function(){
     var text = $('out').textContent, btn = this;
     function done(){ btn.textContent = 'Copied!'; setTimeout(function(){ btn.textContent = 'Copy markdown'; }, 1500); }
@@ -534,11 +571,15 @@ pre{
     document.querySelectorAll('.chip input[type=checkbox]').forEach(function(cb){ cb.checked = false; });
     $('brNo').checked = true;
     $('ctStory').checked = true;
+    $('figmaLink').value = '';
     rowsEl.innerHTML = '';
-    addRow();
+    figmaRowsEl.innerHTML = '';
+    addRow(rowsEl, false);
+    addRow(figmaRowsEl, true);
   };
 
-  addRow();
+  addRow(rowsEl, false);
+  addRow(figmaRowsEl, true);
 })();
 </script>
 <script data-goatcounter="https://myapplicationcounts.goatcounter.com/count"
