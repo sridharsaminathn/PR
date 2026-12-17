@@ -256,25 +256,27 @@ pre{
         <label><input type="radio" name="codetype" id="ctBug" value="bug"><span>Bug fix</span></label>
       </div>
       <div class="chips" role="group" aria-label="Change types" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">
-        <label class="chip" data-value="UI Fix">
-          <input type="checkbox" aria-hidden="true">
-          <span>UI Fix</span>
-        </label>
-        <label class="chip" data-value="Bug fix (non-breaking change which fixes an issue)">
-          <input type="checkbox" aria-hidden="true">
-          <span>Bug fix</span>
-        </label>
-        <label class="chip" data-value="New feature (non-breaking change which adds functionality)">
+        <!-- Story chips -->
+        <label class="chip story-chip" data-value="New feature (non-breaking change which adds functionality)">
           <input type="checkbox" aria-hidden="true">
           <span>New feature</span>
         </label>
-        <label class="chip" data-value="Refactoring (no functional changes)">
+        <label class="chip story-chip" data-value="Refactoring (no functional changes)">
           <input type="checkbox" aria-hidden="true">
           <span>Refactoring</span>
         </label>
-        <label class="chip" data-value="Performance improvement">
+        <label class="chip story-chip" data-value="Performance improvement">
           <input type="checkbox" aria-hidden="true">
           <span>Performance improvement</span>
+        </label>
+        <!-- Bug fix chips -->
+        <label class="chip bug-chip" data-value="UI fix (visual/styling bug fix)" style="display:none">
+          <input type="checkbox" aria-hidden="true">
+          <span>UI fix</span>
+        </label>
+        <label class="chip bug-chip" data-value="Functional fix (logic/behavior bug fix)" style="display:none">
+          <input type="checkbox" aria-hidden="true">
+          <span>Functional fix</span>
         </label>
       </div>
     </section>
@@ -347,6 +349,19 @@ pre{
   var rowsEl = $('rows');
   var figmaRowsEl = $('figmaRows');
   function isBreaking(){ return $('brYes').checked; }
+
+  function updateChipVisibility(){
+    var isBug = $('ctBug').checked;
+    document.querySelectorAll('.story-chip').forEach(function(el){
+      el.style.display = isBug ? 'none' : 'inline-flex';
+      el.querySelector('input[type=checkbox]').checked = false;
+    });
+    document.querySelectorAll('.bug-chip').forEach(function(el){
+      el.style.display = isBug ? 'inline-flex' : 'none';
+      el.querySelector('input[type=checkbox]').checked = false;
+    });
+    update();
+  }
 
   function addRow(container, isFigma){
     var tr = document.createElement('tr');
@@ -497,6 +512,10 @@ pre{
     cb.addEventListener('change', update);
   });
 
+  // Code type radio buttons - show/hide appropriate chips
+  $('ctStory').addEventListener('change', updateChipVisibility);
+  $('ctBug').addEventListener('change', updateChipVisibility);
+
   var steps = $('steps');
   function renumber(v){
     var n = 0;
@@ -564,6 +583,7 @@ pre{
     document.querySelectorAll('.chip input[type=checkbox]').forEach(function(cb){ cb.checked = false; });
     $('brNo').checked = true;
     $('ctStory').checked = true;
+    updateChipVisibility();
     $('figmaLink').value = '';
     rowsEl.innerHTML = '';
     figmaRowsEl.innerHTML = '';
